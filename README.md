@@ -24,12 +24,15 @@ use WordRules\Words;
 public function rules(): array
 {
     return [
-        'message' => ['required', 'string', new Words(min: 5), 'max:5000'],
-        'summary' => ['required', 'string', new Words(max: 300)],
-        'bio'     => ['nullable', 'string', new Words(min: 5, max: 300)],
+        'message' => ['bail', 'required', 'string', 'max:5000', new Words(min: 5)],
+        'summary' => ['bail', 'required', 'string', 'max:3000', new Words(max: 300)],
+        'bio'     => ['bail', 'nullable', 'string', 'max:3000', new Words(min: 5, max: 300)],
     ];
 }
 ```
+
+Put a length cap (`max:`) and `bail` before `Words`: the rule reads the whole value, and Laravel runs every rule on a
+field unless `bail` stops it at the first failure.
 
 Give a `min`, a `max` or both; each end is allowed (`min: 5` takes 5 words). The constructor throws an
 `InvalidArgumentException` without a bound, with a negative one or with `min` above `max`.

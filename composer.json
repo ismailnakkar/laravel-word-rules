@@ -1,6 +1,6 @@
 {
     "name": "ismailnakkar/laravel-word-rules",
-    "description": "Laravel validation rules that count words the Unicode way (UAX #29 through ICU), in any script: Latin, Arabic, Chinese, Japanese, Thai.",
+    "description": "A Laravel validation rule that counts words the Unicode way (UAX #29 through ICU), in any script: Latin, Arabic, Chinese, Japanese, Thai.",
     "keywords": [
         "laravel",
         "validation",

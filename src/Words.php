@@ -55,6 +55,7 @@ final readonly class Words implements ValidationRule
         }
     }
 
+    /** @throws RuntimeException when ICU has no word break iterator or can't read the text */
     private static function count(string $text): int
     {
         // The root rules, so a count never depends on the server's default locale.
@@ -64,8 +65,10 @@ final readonly class Words implements ValidationRule
             throw new RuntimeException('ICU has no rule-based word break iterator.');
         }
 
+        // Invalid UTF-8 is read as U+FFFD, so ICU refuses only a text over 2 GiB or one it has no memory for. Refused,
+        // never counted as 0 words, which any max would let through.
         if (! $boundaries->setText($text)) {
-            return 0;
+            throw new RuntimeException('ICU could not read the text: ' . $boundaries->getErrorMessage());
         }
 
         $words = 0;

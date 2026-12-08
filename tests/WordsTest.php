@@ -7,6 +7,7 @@ namespace WordRules\Tests;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use WordRules\Words;
@@ -89,7 +90,24 @@ final class WordsTest extends TestCase
     #[TestWith([5, 5])]
     public function test_zero_and_a_single_count_are_sound_bounds(?int $min, ?int $max): void
     {
-        $this->assertTrue($this->passes(self::wordsOf($min ?? 0), new Words(min: $min, max: $max)));
+        // Not blank, which Laravel never hands to the rule.
+        $message = ($min ?? 0) === 0 ? '...' : self::wordsOf($min);
+
+        $this->assertTrue($this->passes($message, new Words(min: $min, max: $max)));
+    }
+
+    /** The root rules: a default locale that splits 'e.g.' and a host name at their dots changes nothing. */
+    public function test_the_count_is_the_same_whatever_the_default_locale(): void
+    {
+        $default = Locale::getDefault();
+
+        try {
+            Locale::setDefault('en_US_POSIX');
+
+            $this->assertTrue($this->passes('e.g. www.example.com', new Words(min: 2, max: 2)));
+        } finally {
+            Locale::setDefault($default);
+        }
     }
 
     #[TestWith(['en', 1, 'The message field must have at least 1 word.'])]
