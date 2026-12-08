@@ -1,7 +1,7 @@
 # laravel-word-rules
 
-Laravel validation rules that count words the Unicode way, in any script. `MinWords` refuses text with fewer words than
-you ask for, so "asdfgh" or "help!!!" can't stand in for a message.
+A Laravel validation rule that counts words the Unicode way, in any script. `Words` refuses text with fewer or more words
+than you allow, so "asdfgh" or "help!!!" can't stand in for a message.
 
 Words are found by Unicode's word boundaries (UAX #29) through PHP's intl extension, not a regex, so Arabic, Chinese,
 Japanese and Thai count as their readers would.
@@ -19,15 +19,20 @@ Laravel discovers the service provider, which only loads the translations. There
 ## Usage
 
 ```php
-use WordRules\MinWords;
+use WordRules\Words;
 
 public function rules(): array
 {
     return [
-        'message' => ['required', 'string', new MinWords(5), 'max:5000'],
+        'message' => ['required', 'string', new Words(min: 5), 'max:5000'],
+        'summary' => ['required', 'string', new Words(max: 300)],
+        'bio'     => ['nullable', 'string', new Words(min: 5, max: 300)],
     ];
 }
 ```
+
+Give a `min`, a `max` or both; each end is allowed (`min: 5` takes 5 words). The constructor throws an
+`InvalidArgumentException` without a bound, with a negative one or with `min` above `max`.
 
 A value that isn't a string passes, so pair the rule with `string`. Like most rules it doesn't run on an empty field:
 add `required` when the field must be filled.
@@ -55,14 +60,20 @@ split an uncommon phrase differently, by a word either way.
 
 ## Translations
 
-The refusal is `word-rules::validation.min-words`, in en, fr, es and ar, with each language's plural forms (Arabic's
-six included), so it reads right for any minimum:
+The refusal is one of three lines in `word-rules::validation.words`, in en, fr, es and ar, with each language's plural
+forms (Arabic's six included), so it reads right for any count:
 
-> The message field must have at least 5 words.
+| Key       | Given                  | Reads                                                |
+|-----------|------------------------|------------------------------------------------------|
+| `min`     | `min` only             | The message field must have at least 5 words.        |
+| `max`     | `max` only             | The message field must not have more than 300 words. |
+| `between` | both, too few or many  | The message field must have between 5 and 300 words. |
 
-`:attribute` is the field's name from your `validation.attributes`, as for Laravel's own rules. To reword it, put the
-key in `lang/vendor/word-rules/{locale}/validation.php`, every plural form of the language separated by `|`; the other
-languages keep the package's line. Add a language the same way.
+`between` takes its plural form from `:max`, as a range's noun follows its last number.
+
+`:attribute` is the field's name from your `validation.attributes`, as for Laravel's own rules. To reword one, put
+its key under `words` in `lang/vendor/word-rules/{locale}/validation.php`, every plural form of the language separated
+by `|`; the other keys and languages keep the package's lines. Add a language the same way.
 
 ## Testing your app
 
@@ -70,8 +81,14 @@ Nothing to set up: the rule has no config, storage or I/O.
 
 ## Upgrading
 
-1.0 is the first release: there is nothing to upgrade from. Each later release adds its `### From X.Y` here, newest
-first.
+### From 1.0
+
+Require `^2.0`. `MinWords` is gone: one rule, `Words`, takes a min, a max or both.
+
+1. **The rule.** `new MinWords(5)` becomes `new Words(min: 5)`.
+2. **Its message.** `word-rules::validation.min-words` becomes `word-rules::validation.words.min`, beside the new
+   `words.max` and `words.between`. A rewording of yours in `lang/vendor/word-rules` moves to the new key, with every
+   plural form of its language.
 
 ## Development
 

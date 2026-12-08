@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace WordRules\Tests;
 
+use Illuminate\Support\Arr;
 use Illuminate\Translation\MessageSelector;
 
 final class TranslationsTest extends TestCase
 {
     public function test_every_language_has_the_english_keys_in_order(): void
     {
-        $english = require __DIR__ . '/../lang/en/validation.php';
+        $english = $this->lines('en');
 
         foreach ($this->languages() as $language) {
-            $lines = require __DIR__ . "/../lang/{$language}/validation.php";
-
-            $this->assertSame(array_keys($english), array_keys($lines), $language);
+            $this->assertSame(array_keys($english), array_keys($this->lines($language)), $language);
         }
     }
 
@@ -27,10 +26,16 @@ final class TranslationsTest extends TestCase
         foreach ($this->languages() as $language) {
             $forms = 1 + max(array_map(fn (int $count): int => $selector->getPluralIndex($language, $count), range(0, 200)));
 
-            foreach (require __DIR__ . "/../lang/{$language}/validation.php" as $key => $line) {
+            foreach ($this->lines($language) as $key => $line) {
                 $this->assertCount($forms, explode('|', $line), "{$language}: {$key}");
             }
         }
+    }
+
+    /** @return array<string, string> each line by its dotted key */
+    private function lines(string $language): array
+    {
+        return Arr::dot(require __DIR__ . "/../lang/{$language}/validation.php");
     }
 
     /** @return list<string> */
